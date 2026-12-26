@@ -116,22 +116,17 @@ def load_scp_sequential(fname, endian="<", separator=None, segments=None):
 
                     ark, offset, slices = _parse_arkpath(arkname)
 
-                    if prev_ark == ark:
-                        arkfd = prev_arkfd
-                        mat = _load_mat(arkfd, offset, slices, endian=endian)
-                    else:
+                    if prev_ark != ark:
                         if prev_arkfd is not None:
-                            prev_arkfd.close()
-                        arkfd = open_like_kaldi(ark, "rb")
-                        mat = _load_mat(arkfd, offset, slices, endian=endian)
-
-                    prev_ark = ark
-                    prev_arkfd = arkfd
+                            old_arkfd, prev_arkfd = prev_arkfd, None
+                            old_arkfd.close()
+                        prev_arkfd = open_like_kaldi(ark, "rb")
+                        prev_ark = ark
+                    mat = _load_mat(prev_arkfd, offset, slices, endian=endian)
                     yield token, mat
-            except Exception:
+            finally:
                 if prev_arkfd is not None:
                     prev_arkfd.close()
-                raise
 
     else:
         for data in SegmentsExtractor(
