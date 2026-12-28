@@ -617,12 +617,12 @@ def read_ascii_mat(fd, return_size=False):
         dtype = np.float32
     else:
         ma = match.group(0)
-        # If first element is integer, deal as interger array
         try:
             float(ma)
         except ValueError:
             raise RuntimeError(ma + "is not a digit\nFile format is wrong?")
-        if "." in ma:
+        # Inspect all values: a float can follow an integer or use exponent notation.
+        if re.search(r"[^0-9+\s-]", string):
             dtype = np.float32
         else:
             dtype = np.int32

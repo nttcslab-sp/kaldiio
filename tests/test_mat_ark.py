@@ -153,6 +153,31 @@ def test_write_read_ascii(tmpdir):
     _compare_allclose(d5, origin)
 
 
+def test_text_ark_roundtrip_scientific_notation():
+    data = np.array([1e-6, -2e-6], dtype=np.float64)
+    archive = io.BytesIO()
+    kaldiio.save_ark(archive, {"feats": data}, text=True)
+    archive.seek(0)
+    actual = dict(kaldiio.load_ark(archive))["feats"]
+    assert actual.dtype == np.float32
+    np.testing.assert_array_equal(actual, data.astype(np.float32))
+
+
+@pytest.mark.parametrize(
+    "values, expected, dtype",
+    [
+        (b"0 -1 2", [0, -1, 2], np.int32),
+        (b"0 -.5 2", [0, -0.5, 2], np.float32),
+        (b"0 2E-3", [0, 2e-3], np.float32),
+    ],
+)
+def test_text_ark_numeric_types(values, expected, dtype):
+    archive = io.BytesIO(b"feats [ " + values + b" ]\n")
+    actual = dict(kaldiio.load_ark(archive))["feats"]
+    assert actual.dtype == dtype
+    np.testing.assert_array_equal(actual, np.array(expected, dtype=dtype))
+
+
 @pytest.mark.parametrize("endian", ["<", ">"])
 def test_write_read_int32_vector(tmpdir, endian):
     path = tmpdir.mkdir("test")
