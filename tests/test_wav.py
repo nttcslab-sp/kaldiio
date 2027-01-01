@@ -41,6 +41,27 @@ def test_load_wav_scp(tmpdir, func, dtype):
     np.testing.assert_array_equal(array, array2)
 
 
+@pytest.mark.parametrize("shape", [(1,), (7,), (3, 3)])
+@pytest.mark.parametrize("func", [load_ark, load_scp, load_scp_sequential])
+def test_read_write_wav_odd_size(tmpdir, func, shape):
+    path = tmpdir.mkdir("test")
+    ark = path.join("a.ark").strpath
+    scp = path.join("a.scp").strpath
+
+    origin = {
+        "utt": (8000, np.random.randint(0, 10, shape, dtype=np.uint8)),
+        "utt2": (8000, np.random.randint(0, 10, 10, dtype=np.int16)),
+        "utt3": (16000, np.random.randint(0, 10, shape, dtype=np.uint8)),
+    }
+    save_ark(ark, origin, scp=scp)
+
+    d = dict(func(ark if func is load_ark else scp))
+    assert list(d) == list(origin)
+    for key, (rate, array) in origin.items():
+        assert d[key][0] == rate
+        np.testing.assert_array_equal(d[key][1], array)
+
+
 @pytest.mark.parametrize("dtype", [np.uint8, np.int16])
 @pytest.mark.parametrize("func", [load_scp, load_scp_sequential])
 def test_read_write_wav(tmpdir, func, dtype):
