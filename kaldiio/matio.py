@@ -367,6 +367,9 @@ def read_token(fd):
     return decoded
 
 
+_BINARY_FLAGS = (b"RIFF", b"fLaC", b"NPY", b"PKL", b"AUDIO", b"\0B\4")
+
+
 def read_kaldi(fd, endian="<", audio_loader="soundfile", load_kwargs=None):
     """Load kaldi
 
@@ -379,13 +382,18 @@ def read_kaldi(fd, endian="<", audio_loader="soundfile", load_kwargs=None):
     if load_kwargs is None:
         load_kwargs = {}
 
-    max_flag_length = len(b"AUDIO")
-
-    binary_flag = fd.read(max_flag_length)
+    # Read only as long as it can be one of the flags: an entry of a text ark can be
+    # shorter than the longest flag, and then the next entry must not be consumed.
+    binary_flag = fd.read(1)
     assert isinstance(binary_flag, binary_type), type(binary_flag)
+    while any(f != binary_flag and f.startswith(binary_flag) for f in _BINARY_FLAGS):
+        c = fd.read(1)
+        if c == b"":
+            break
+        binary_flag += c
 
     if seekable(fd):
-        fd.seek(-max_flag_length, 1)
+        fd.seek(-len(binary_flag), 1)
     else:
         fd = MultiFileDescriptor(BytesIO(binary_flag), fd)
 

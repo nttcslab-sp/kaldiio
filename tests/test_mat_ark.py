@@ -301,6 +301,17 @@ def test__parse_arkpath():
     assert _parse_arkpath('cat "fo:o.ark" |') == ('cat "fo:o.ark" |', None, None)
 
 
+@pytest.mark.parametrize("seekable", [True, False])
+def test_read_short_text_entries(seekable):
+    # The entries are shorter than the flags of the binary formats
+    fd = io.BytesIO(b"utt1 3\nutt2 5 6\nutt3 300\nutt4 7\n")
+    if not seekable:
+        fd.seekable = lambda: False
+    d = list(kaldiio.load_ark(fd))
+    assert [k for k, _ in d] == ["utt1", "utt2", "utt3", "utt4"]
+    assert [v.tolist() for _, v in d] == [[3], [5, 6], [300], [7]]
+
+
 def _compare(d1, d2):
     assert len(d1) != 0
     assert set(d1.keys()) == set(d2.keys())
