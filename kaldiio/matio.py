@@ -799,6 +799,11 @@ def save_ark(
             elif isinstance(data, (list, tuple)):
                 rate, array = data
                 size += write_wav(fd, rate, array)
+                if array.nbytes % 2 == 1:
+                    # RIFF chunks are padded to an even size, and read_wav skips
+                    # the padding, so without it the next entry can't be read
+                    fd.write(b"\0")
+                    size += 1
             elif text:
                 size += write_array_ascii(fd, data, endian)
             else:
